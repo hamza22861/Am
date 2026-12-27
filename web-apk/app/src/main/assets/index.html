@@ -27,6 +27,10 @@ input[type=range]{width:100%;accent-color:#e6c476}
 </head>
 <body><main>
 <h1>عمك</h1>
+<div class="c"><b>إعداد الحارس</b><div class="row">
+<button onclick="Am.overlay()">1) إذن الظهور فوق التطبيقات</button>
+<button onclick="Am.usage()">2) إذن معرفة التطبيق المفتوح</button>
+<button class="gold" onclick="Am.test()">تجربة لمدة دقيقتين</button></div></div>
 <div id="ring"><div><span id="num">—</span><span id="sub">ابدأ التحدي</span></div></div>
 <div class="c"><label>مدة التحدي: <b id="dv">1</b> يوم</label><input type="range" id="days" min="1" max="30" value="1"></div>
 <button class="gold" id="weak">لحظة ضعف</button>
@@ -49,7 +53,7 @@ const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x
 $('num').textContent=d?d+' يوم':h+':'+String(m).padStart(2,'0');
 $('sub').textContent=d?h+' ساعة و '+m+' دقيقة':'باقي، '+x+' ثانية'}
 $('days').oninput=e=>$('dv').textContent=e.target.value;
-$('weak').onclick=()=>{const n=Date.now();if(end<=n)start=n;end=Math.max(end,n+$('days').value*864e5);
+$('weak').onclick=()=>{if(window.Am)Am.start(+$('days').value);const n=Date.now();if(end<=n)start=n;end=Math.max(end,n+$('days').value*864e5);
 try{localStorage.setItem('end',end);localStorage.setItem('start',start||n)}catch(e){}start=start||n;show();scrollTo({top:0,behavior:'smooth'})};
 let t;$('go').onclick=()=>{clearInterval(t);let i=0;const step=()=>{if(i>=14){clearInterval(t);$('breath').textContent='أحسنت';$('circle').style.transform='';return}
 const inn=i%2==0;$('breath').textContent=inn?'خذ نفس...':'طلعه ببطء...';$('circle').style.transform=inn?'scale(1.5)':'scale(.8)';i++};step();t=setInterval(step,4000)};
