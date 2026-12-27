@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>عمك</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:radial-gradient(circle at 50% 0,#12392d,#07110e 60%) #07110e;color:#f2ecdd;font-family:Tajawal,system-ui,sans-serif;text-align:center;line-height:1.7;min-height:100vh}
+main{max-width:420px;margin:auto;padding:18px}
+h1{font-size:44px;font-weight:900;margin:6px 0;color:#e6c476}
+.c{background:#ffffff0d;border:1px solid #e6c47638;border-radius:22px;padding:18px;margin:14px 0}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:16px;padding:12px 18px;background:#ffffff14;color:#f2ecdd;cursor:pointer;text-decoration:none;display:inline-block}
+button:active,.btn:active{transform:scale(.95)}
+.gold{background:linear-gradient(135deg,#f3d68f,#b98d38);color:#1b1405}
+#ring{width:210px;height:210px;border-radius:50%;margin:6px auto 14px;display:grid;place-items:center;background:conic-gradient(#e6c476 var(--p,0%),#ffffff14 0)}
+#ring>div{width:184px;height:184px;border-radius:50%;background:#0b1b16;display:flex;flex-direction:column;justify-content:center}
+#num{font-size:48px;font-weight:900;color:#e6c476;line-height:1.2}
+#weak{width:100%;font-size:30px;font-weight:900;padding:24px}
+#circle{width:90px;height:90px;border-radius:50%;background:#2f8f6b;margin:26px auto;transition:transform 4s ease-in-out}
+.task{display:block;width:100%;margin:8px 0;text-align:right}
+.task.on{background:#2f8f6b}.task.on::after{content:" ✓"}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+input[type=range]{width:100%;accent-color:#e6c476}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body><main>
+<h1>عمك</h1>
+<div class="c"><b>إعداد الحارس</b><div class="row">
+<button onclick="Am.admin()">1) إذن قفل الشاشة</button>
+<button onclick="Am.access()">2) إذن الحارس</button>
+<button class="gold" onclick="Am.test()">تجربة لمدة دقيقتين</button></div></div>
+<div id="ring"><div><span id="num">—</span><span id="sub">ابدأ التحدي</span></div></div>
+<div class="c"><label>مدة التحدي: <b id="dv">1</b> يوم</label><input type="range" id="days" min="1" max="30" value="1"></div>
+<button class="gold" id="weak">لحظة ضعف</button>
+<button onclick="Am.stop()">إيقاف الصوت</button>
+<div class="c"><b>تنفس معي</b><div id="circle"></div><div id="breath">دقيقة وحدة تهديك</div><button id="go">ابدأ التنفس</button></div>
+<div class="c"><b>سوها وحدة وحدة</b>
+<button class="task">بعدت الجوال</button><button class="task">توضأت</button><button class="task">صليت ركعتين</button><button class="task">طلعت من الغرفة</button></div>
+<div class="c"><b>اسمع قرآن</b><div class="row">
+<a class="btn" href="https://server8.mp3quran.net/afs/067.mp3" target="_blank" rel="noopener">▶ الملك</a>
+<a class="btn" href="https://server8.mp3quran.net/afs/036.mp3" target="_blank" rel="noopener">▶ يس</a>
+<a class="btn" href="https://server8.mp3quran.net/afs/018.mp3" target="_blank" rel="noopener">▶ الكهف</a>
+<a class="btn" href="https://server8.mp3quran.net/afs/055.mp3" target="_blank" rel="noopener">▶ الرحمن</a></div></div>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+let end=0,start=0;
+function show(){end=Am.until();start=Am.since();const n=Date.now(),s=Math.max(0,(end-n)/1000);
+if(!end)return;
+$('ring').style.setProperty('--p',(s?Math.min(100,(n-start)/(end-start)*100):100)+'%');
+if(!s){$('num').textContent='كفو';$('sub').textContent='خلصت المدة';return}
+const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60),p=v=>String(v).padStart(2,'0');
+$('num').textContent=d?d+' يوم':(h?h+':':'')+p(m)+':'+p(x);
+$('sub').textContent=d?h+':'+p(m)+':'+p(x):'باقي'}
+$('days').oninput=e=>$('dv').textContent=e.target.value;
+$('weak').onclick=()=>{Am.start(+$('days').value);scrollTo({top:0,behavior:'smooth'})};
+let t;$('go').onclick=()=>{clearInterval(t);let i=0;const step=()=>{if(i>=14){clearInterval(t);$('breath').textContent='أحسنت';$('circle').style.transform='';return}
+const inn=i%2==0;$('breath').textContent=inn?'خذ نفس...':'طلعه ببطء...';$('circle').style.transform=inn?'scale(1.5)':'scale(.8)';i++};step();t=setInterval(step,4000)};
+document.querySelectorAll('.task').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
+show();setInterval(show,1000);
+</script>
+</body></html>

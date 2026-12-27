@@ -1,99 +1,60 @@
 package com.hisn.app;
 import android.app.*;
+import android.app.admin.DevicePolicyManager;
+import android.content.Intent;
 import android.media.*;
 import android.os.Bundle;
-import android.view.*;
-import android.widget.*;
-import java.text.DateFormat;
-import java.util.Date;
+import android.provider.Settings;
+import android.webkit.*;
+import android.widget.Toast;
 
 public class MainActivity extends Activity {
-    TextView status;
-    final android.os.Handler clock = new android.os.Handler();
-    final Runnable tick = new Runnable() {
-        @Override public void run() { show(); clock.postDelayed(this, 1000); }
-    };
     MediaPlayer player;
     final String[] surahs = {"067", "036", "018", "055"};
     int index = 0;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.VERTICAL);
-        l.setGravity(Gravity.CENTER_HORIZONTAL);
-        l.setPadding(48, 96, 48, 48);
-        l.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-
-        status = new TextView(this);
-        status.setTextSize(18);
-        status.setGravity(Gravity.CENTER);
-
-        TextView label = new TextView(this);
-        label.setText("مدة القفل بالأيام");
-        NumberPicker days = new NumberPicker(this);
-        days.setMinValue(1); days.setMaxValue(30);
-        CheckBox noInstall = new CheckBox(this);
-        noInstall.setText("امنع تثبيت تطبيقات جديدة");
-
-        Button weak = new Button(this);
-        weak.setText("لحظة ضعف");
-        weak.setTextSize(28);
-        weak.setOnClickListener(v -> {
-            play();
-            lock(days.getValue() * 86400000L, noInstall.isChecked());
+        WebView w = new WebView(this);
+        w.getSettings().setJavaScriptEnabled(true);
+        w.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                stopAudio();
+                try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception e) {}
+                return true;
+            }
         });
-        Button test = new Button(this);
-        test.setText("تجربة لمدة دقيقتين");
-        test.setOnClickListener(v -> lock(120000L, noInstall.isChecked()));
-        Button stop = new Button(this);
-        stop.setText("إيقاف الصوت");
-        stop.setOnClickListener(v -> stopAudio());
-
-        Button admin = new Button(this);
-        admin.setText("1) إذن قفل الشاشة");
-        admin.setOnClickListener(v -> startActivity(
-            new android.content.Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
-                .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, Lock.admin(this))));
-        Button access = new Button(this);
-        access.setText("2) إذن الحارس (إمكانية الوصول)");
-        access.setOnClickListener(v -> startActivity(
-            new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-
-        for (View v : new View[]{status, admin, access, label, days, noInstall, weak, test, stop}) l.addView(v);
-        ScrollView s = new ScrollView(this);
-        s.addView(l);
-        setContentView(s);
+        w.addJavascriptInterface(new Bridge(), "Am");
+        w.loadUrl("file:///android_asset/index.html");
+        setContentView(w);
     }
 
-    @Override protected void onResume() { super.onResume(); run(() -> Lock.refresh(this)); clock.post(tick); }
-    @Override protected void onPause() { clock.removeCallbacks(tick); super.onPause(); }
-
-    void lock(long ms, boolean noInstall) {
-        if (!ready()) {
-            status.setText("فعل الإذنين أولا");
-            return;
+    class Bridge {
+        @JavascriptInterface public void admin() {
+            startActivity(new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, Lock.admin(MainActivity.this)));
         }
-        run(() -> Lock.start(this, ms, noInstall));
+        @JavascriptInterface public void access() {
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        }
+        @JavascriptInterface public double until() { return Lock.until(MainActivity.this); }
+        @JavascriptInterface public double since() { return Lock.prefs(MainActivity.this).getLong("since", 0); }
+        @JavascriptInterface public void test() { runOnUiThread(() -> lock(120000L)); }
+        @JavascriptInterface public void start(int days) {
+            runOnUiThread(() -> { play(); lock(Math.max(1, Math.min(30, days)) * 86400000L); });
+        }
+        @JavascriptInterface public void stop() { runOnUiThread(MainActivity.this::stopAudio); }
     }
 
     boolean ready() {
-        String on = android.provider.Settings.Secure.getString(getContentResolver(),
-            android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        return Lock.dpm(this).isAdminActive(Lock.admin(this))
-            && on != null && on.contains(getPackageName() + "/");
+        String on = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        return Lock.dpm(this).isAdminActive(Lock.admin(this)) && on != null && on.contains(getPackageName() + "/");
     }
 
-    void run(Runnable r) {
-        new Thread(() -> { r.run(); runOnUiThread(this::show); }).start();
-    }
-
-    void show() {
-        long left = (Lock.until(this) - System.currentTimeMillis()) / 1000;
-        if (!ready()) status.setText("فعل الإذنين أولا");
-        else if (left <= 0) status.setText("جاهز");
-        else status.setText("باقي: " + left / 86400 + " يوم\n" + String.format(java.util.Locale.US,
-            "%02d:%02d:%02d", left % 86400 / 3600, left % 3600 / 60, left % 60));
+    void lock(long ms) {
+        if (!ready()) { Toast.makeText(this, "فعل الإذنين أولا", Toast.LENGTH_LONG).show(); return; }
+        if (!Lock.active(this)) Lock.prefs(this).edit().putLong("since", System.currentTimeMillis()).commit();
+        new Thread(() -> Lock.start(this, ms, false)).start();
     }
 
     void play() {
