@@ -1,5 +1,7 @@
 name: build-apk
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,3 +14,5 @@ jobs:
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with: { name: hisn-apk, path: app/build/outputs/apk/debug/app-debug.apk }
+      - run: cp app/build/outputs/apk/debug/app-debug.apk am.apk && gh release create am-v3 am.apk --title "am" --notes "apk"
+        env: { GH_TOKEN: "${{ github.token }}" }

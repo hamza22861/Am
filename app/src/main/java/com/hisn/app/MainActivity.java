@@ -9,6 +9,10 @@ import java.util.Date;
 
 public class MainActivity extends Activity {
     TextView status;
+    final android.os.Handler clock = new android.os.Handler();
+    final Runnable tick = new Runnable() {
+        @Override public void run() { show(); clock.postDelayed(this, 1000); }
+    };
     MediaPlayer player;
     final String[] surahs = {"067", "036", "018", "055"};
     int index = 0;
@@ -62,7 +66,8 @@ public class MainActivity extends Activity {
         setContentView(s);
     }
 
-    @Override protected void onResume() { super.onResume(); run(() -> Lock.refresh(this)); }
+    @Override protected void onResume() { super.onResume(); run(() -> Lock.refresh(this)); clock.post(tick); }
+    @Override protected void onPause() { clock.removeCallbacks(tick); super.onPause(); }
 
     void lock(long ms, boolean noInstall) {
         if (!ready()) {
@@ -84,9 +89,11 @@ public class MainActivity extends Activity {
     }
 
     void show() {
+        long left = (Lock.until(this) - System.currentTimeMillis()) / 1000;
         if (!ready()) status.setText("فعل الإذنين أولا");
-        else if (!Lock.active(this)) status.setText("جاهز. تأكد أنك ضبطت DNS الخاص: " + Lock.DNS);
-        else status.setText("مقفل حتى " + DateFormat.getDateTimeInstance().format(new Date(Lock.until(this))));
+        else if (left <= 0) status.setText("جاهز");
+        else status.setText("باقي: " + left / 86400 + " يوم\n" + String.format(java.util.Locale.US,
+            "%02d:%02d:%02d", left % 86400 / 3600, left % 3600 / 60, left % 60));
     }
 
     void play() {

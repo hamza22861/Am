@@ -39,8 +39,8 @@ public class Guard extends AccessibilityService {
             if (System.currentTimeMillis() - last < 1500) return;
             last = System.currentTimeMillis();
             performGlobalAction(GLOBAL_ACTION_BACK);
+            performGlobalAction(GLOBAL_ACTION_HOME);
             android.widget.Toast.makeText(this, "الموقع محظور", android.widget.Toast.LENGTH_LONG).show();
-            if (Lock.active(this) && Lock.dpm(this).isAdminActive(Lock.admin(this))) Lock.dpm(this).lockNow();
             return;
         }
         if (!Lock.active(this)) return;
@@ -50,7 +50,7 @@ public class Guard extends AccessibilityService {
             if (root == null) return;
             danger = has(root, "عمك");
             if (p.equals("com.android.settings"))
-                danger = danger || has(root, "VPN") || has(root, "DNS");
+                danger = danger || has(root, "VPN");
         }
         if (!danger || System.currentTimeMillis() - last < 1500) return;
         last = System.currentTimeMillis();
